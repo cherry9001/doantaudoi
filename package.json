@@ -1,0 +1,15 @@
+{
+  "name": "doantaudoi",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Trận Chiến 2 Vị Thần — Source game tương tác TikTok LIVE 3D (Three.js + OBS 1080x1920 + TikFinity WebSocket)",
+  "scripts": {
+    "start": "node server.cjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

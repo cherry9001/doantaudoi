@@ -1,0 +1,19 @@
+{
+  "chatKeywords": [],
+  "giftBands": [
+    {
+      "minDiamonds": 0,
+      "action": "gift",
+      "label": "🎁 Quà theo 2 cột trong Cài đặt: cột trái UP đẩy tới, cột phải DOWN đẩy lùi"
+    }
+  ],
+  "socialActions": {
+    "member": "none",
+    "chat": "comment",
+    "gift": "gift",
+    "like": "like",
+    "follow": "follow",
+    "share": "share"
+  },
+  "demoTickMs": 700
+}

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trận Chiến 2 Vị Thần — Studio</title>
+<style>
+:root { --bg:#0b1120; --panel:#111a2e; --card:#16223b; --line:#263656; --ink:#f8fafc; --muted:#94a3b8; --accent:#f97316; --ok:#4ade80; --err:#f87171; --blue:#38bdf8; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; overflow:hidden; }
+.layout { display:grid; grid-template-columns:minmax(340px,430px) 1fr; height:100vh; }
+.stage-col { display:flex; flex-direction:column; border-right:1px solid var(--line); background:#070c17; min-height:0; }
+.topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+.brand strong { font-size:15px; display:block; }
+.brand span { font-size:11.5px; color:var(--ok); }
+.stage-wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:10px; min-height:0; overflow:hidden; }
+.stage-frame-shell { width:1080px; height:1920px; transform-origin:center center; border-radius:14px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.65); background:#0c1424; }
+iframe#previewFrame { border:0; width:1080px; height:1920px; display:block; }
+.stage-actions { display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px; border-top:1px solid var(--line); background:var(--panel); }
+.ctrl-col { display:flex; flex-direction:column; min-height:0; }
+.tabs { display:flex; gap:6px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; align-items:center; }
+.tab { cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--muted); font:inherit; font-weight:700; padding:7px 14px; border-radius:9px; }
+.tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+.tab-spacer { flex:1; }
+.tab-body { flex:1; overflow-y:auto; padding:16px; display:none; }
+.tab-body.active { display:block; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+.card h3 { margin:0 0 10px; font-size:14.5px; color:#e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+input[type="text"], input[type="number"], select { background:#0b1120; border:1px solid var(--line); color:var(--ink); border-radius:9px; padding:8px 10px; font:inherit; min-width:0; }
+button.btn { cursor:pointer; border:1px solid var(--line); background:#223252; color:var(--ink); font:inherit; font-weight:600; padding:7px 12px; border-radius:9px; font-size:13px; }
+button.btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+button.btn.danger { background:rgba(248,113,113,.15); border-color:rgba(248,113,113,.45); color:#fecaca; }
+button.btn.ok { background:rgba(74,222,128,.15); border-color:rgba(74,222,128,.45); color:#bbf7d0; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:8px; margin-top:10px; }
+.stat { background:#0b1120; border:1px solid var(--line); border-radius:10px; padding:8px 10px; text-align:center; }
+.stat b { display:block; font-size:17px; color:var(--blue); }
+.stat span { font-size:11px; color:var(--muted); }
+.cmd-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:8px; }
+.setting-item { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid rgba(38,54,86,.6); }
+.setting-item:last-child { border-bottom:0; }
+.setting-item label { font-size:13px; color:#cbd5e1; }
+.setting-item select, .setting-item input[type="text"] { width:230px; max-width:100%; }
+.setting-item input[type="number"] { width:110px; }
+.obs-code { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; background:#0b1120; border:1px solid var(--line); border-radius:8px; padding:8px 10px; color:#7dd3fc; flex:1; overflow-x:auto; white-space:nowrap; }
+.toast { position:fixed; right:18px; bottom:18px; background:#1e293b; border:1px solid var(--accent); color:#fff; padding:10px 14px; border-radius:10px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:99; }
+.toast.show { opacity:1; }
+pre.md { white-space:pre-wrap; font:13.5px/1.6 system-ui,sans-serif; color:#cbd5e1; margin:0; }
+.pill { font-size:11.5px; padding:3px 9px; border-radius:999px; font-weight:700; }
+.pill.on { background:rgba(74,222,128,.16); color:var(--ok); border:1px solid rgba(74,222,128,.4); }
+.pill.off { background:rgba(148,163,184,.15); color:var(--muted); border:1px solid rgba(148,163,184,.3); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="stage-col">
+    <div class="topbar">
+      <div class="brand">
+        <strong id="title">Trận Chiến 2 Vị Thần</strong>
+        <span>Source Studio · 1080×1920 @ 60fps</span>
+      </div>
+      <div class="row">
+        <button class="btn" id="btn-reload">Tải lại</button>
+        <button class="btn" id="btn-mute">Tắt tiếng xem trước</button>
+      </div>
+    </div>
+    <div class="stage-wrap" id="stage-wrap">
+      <div class="stage-frame-shell" id="frame-shell">
+        <iframe id="previewFrame" allow="autoplay"></iframe>
+      </div>
+    </div>
+    <div class="stage-actions">
+      <button class="btn primary" id="btn-copy-obs">Copy Link OBS (1080×1920)</button>
+      <button class="btn" id="btn-open-stage">Mở tab Sân khấu</button>
+    </div>
+  </section>
+
+  <section class="ctrl-col">
+    <div class="tabs">
+      <button class="tab active" data-tab="live">Kết nối LIVE &amp; Thử lệnh</button>
+      <button class="tab" data-tab="settings">Cài đặt game (<span id="set-count">0</span>)</button>
+      <button class="tab" data-tab="guide">Hướng dẫn OBS &amp; Luật chơi</button>
+      <span class="tab-spacer"></span>
+      <span class="pill off" id="live-pill">Chưa kết nối LIVE</span>
+    </div>
+
+    <div class="tab-body active" id="tab-live">
+      <div class="card">
+        <h3><span>Kết nối TikFinity / WebSocket Bridge</span></h3>
+        <div class="row">
+          <input type="text" id="ws-url" value="ws://127.0.0.1:21213/" style="flex:1">
+          <button class="btn primary" id="btn-conn">Kết nối</button>
+          <button class="btn" id="btn-disc">Ngắt</button>
+        </div>
+        <div id="live-err" style="color:var(--err);font-size:12.5px;margin-top:8px"></div>
+        <div class="stats">
+          <div class="stat"><b id="st-gift">0</b><span>Quà tặng</span></div>
+          <div class="stat"><b id="st-diamonds">0</b><span>Tổng Xu</span></div>
+          <div class="stat"><b id="st-chat">0</b><span>Bình luận</span></div>
+          <div class="stat"><b id="st-like">0</b><span>Thả tim</span></div>
+          <div class="stat"><b id="st-follow">0</b><span>Follow</span></div>
+          <div class="stat"><b id="st-share">0</b><span>Chia sẻ</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span>Giả lập tương tác nhanh</span></h3>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn ok" data-gift="Rose" data-coins="1">🌹 Rose (1 xu)</button>
+          <button class="btn ok" data-gift="Finger Heart" data-coins="5">🫰 Finger Heart (5 xu)</button>
+          <button class="btn ok" data-gift="Rosa" data-coins="10">🌺 Rosa (10 xu)</button>
+          <button class="btn ok" data-gift="Doughnut" data-coins="30">🍩 Doughnut (30 xu)</button>
+          <button class="btn ok" data-gift="Cap" data-coins="99">🧢 Cap (99 xu)</button>
+          <button class="btn ok" data-gift="Corgi" data-coins="299">🐶 Corgi (299 xu)</button>
+          <button class="btn ok" data-gift="Galaxy" data-coins="1000">🌌 Galaxy (1000 xu)</button>
+        </div>
+        <div class="row">
+          <input type="text" id="sim-chat" placeholder="Gõ bình luận test..." style="flex:1">
+          <button class="btn" id="btn-sim-chat">Gửi Chat</button>
+          <button class="btn" id="btn-sim-like">❤️ +15 Tim</button>
+          <button class="btn" id="btn-sim-follow">➕ Follow</button>
+          <button class="btn" id="btn-sim-share">🔁 Share</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span>Lệnh điều khiển trực tiếp (<span id="cmd-count">0</span>)</span></h3>
+        <div class="cmd-grid" id="cmd-grid"></div>
+      </div>
+    </div>
+
+    <div class="tab-body" id="tab-settings">
+      <div class="card">
+        <h3><span>Tùy chỉnh game</span><button class="btn danger" id="btn-reset-set">Khôi phục mặc định</button></h3>
+        <div id="settings-list"></div>
+      </div>
+    </div>
+
+    <div class="tab-body" id="tab-guide">
+      <div class="card">
+        <h3><span>OBS Studio Browser Source (1080×1920)</span></h3>
+        <div class="row" style="margin-bottom:10px">
+          <code class="obs-code" id="obs-url">http://127.0.0.1:43218/stage/</code>
+          <button class="btn primary" id="btn-copy-obs2">Copy Link</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span>Luật chơi</span></h3>
+        <pre class="md" id="rules-md">Đang tải...</pre>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(async function () {
+  let muted = false, toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+  function fitStage() {
+    const wrap = document.getElementById('stage-wrap');
+    const s = Math.min((wrap.clientWidth - 20) / 1080, (wrap.clientHeight - 20) / 1920);
+    document.getElementById('frame-shell').style.transform = 'scale(' + Math.max(0.1, s) + ')';
+  }
+  window.addEventListener('resize', fitStage); fitStage();
+
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab, .tab-body').forEach((x) => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('tab-' + t.dataset.tab).classList.add('active');
+  }));
+
+  const state = await (await fetch('/api/game')).json();
+  const g = state.game;
+  document.getElementById('title').textContent = `${g.name} v${g.version || '1.1.0'}`;
+  document.getElementById('obs-url').textContent = state.stageUrl;
+  const frame = document.getElementById('previewFrame');
+  frame.src = `/play/${g.id}/${g.page || 'index.html'}`;
+  fetch('/api/rules-md').then((r) => r.text()).then((t) => { document.getElementById('rules-md').textContent = t; });
+
+  const cmdGrid = document.getElementById('cmd-grid');
+  document.getElementById('cmd-count').textContent = (g.commands || []).length;
+  for (const c of (g.commands || [])) {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = c.label || c.key;
+    b.addEventListener('click', async () => {
+      await fetch('/api/dispatch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'offline-command', command: c.key }) });
+      toast(`Đã gửi lệnh: ${c.label || c.key}`);
+    });
+    cmdGrid.appendChild(b);
+  }
+
+  let curSettings = { ...(state.settings || {}) };
+  const setList = document.getElementById('settings-list');
+  document.getElementById('set-count').textContent = (g.settings || []).length;
+  async function saveSetting(key, value) {
+    curSettings[key] = value;
+    await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings: { [key]: value } }) });
+    toast(`Đã lưu: ${key}`);
+  }
+  function renderSettings() {
+    setList.innerHTML = '';
+    for (const s of (g.settings || [])) {
+      const row = document.createElement('div'); row.className = 'setting-item';
+      const lbl = document.createElement('label'); lbl.textContent = s.label || s.key; row.appendChild(lbl);
+      const val = curSettings[s.key] !== undefined ? curSettings[s.key] : s.default;
+      if (s.type === 'choice' && Array.isArray(s.options)) {
+        const sel = document.createElement('select');
+        for (const o of s.options) {
+          const opt = document.createElement('option'); opt.value = o.value; opt.textContent = o.label || o.value;
+          if (String(val) === String(o.value)) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        sel.addEventListener('change', () => saveSetting(s.key, sel.value)); row.appendChild(sel);
+      } else if (s.type === 'bool' || s.type === 'boolean' || typeof s.default === 'boolean') {
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = Boolean(val);
+        cb.addEventListener('change', () => saveSetting(s.key, cb.checked)); row.appendChild(cb);
+      } else if (s.type === 'number' || s.type === 'range' || typeof s.default === 'number') {
+        const inp = document.createElement('input'); inp.type = 'number'; inp.value = val ?? 0;
+        inp.addEventListener('change', () => saveSetting(s.key, Number(inp.value))); row.appendChild(inp);
+      } else {
+        const inp = document.createElement('input'); inp.type = 'text'; inp.value = val ?? '';
+        inp.addEventListener('change', () => saveSetting(s.key, inp.value)); row.appendChild(inp);
+      }
+      setList.appendChild(row);
+    }
+  }
+  renderSettings();
+
+  document.getElementById('btn-reset-set').addEventListener('click', async () => {
+    const j = await (await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reset: true }) })).json();
+    curSettings = j.settings || {}; renderSettings(); toast('Đã khôi phục mặc định.');
+  });
+  document.getElementById('btn-reload').addEventListener('click', () => { frame.src = frame.src; });
+  document.getElementById('btn-mute').addEventListener('click', () => {
+    muted = !muted;
+    document.getElementById('btn-mute').textContent = muted ? 'Bật tiếng xem trước' : 'Tắt tiếng xem trước';
+    try { frame.contentWindow.postMessage({ type: 'offline-mute', muted }, '*'); } catch {}
+  });
+  const copyObs = async () => { try { await navigator.clipboard.writeText(state.stageUrl); } catch {} toast('Đã copy link OBS 1080×1920!'); };
+  document.getElementById('btn-copy-obs').addEventListener('click', copyObs);
+  document.getElementById('btn-copy-obs2').addEventListener('click', copyObs);
+  document.getElementById('btn-open-stage').addEventListener('click', () => window.open(state.stageUrl, '_blank'));
+
+  function simUser() {
+    const names = ['Minh Quân', 'Ngọc Anh', 'Hoàng Nam', 'Thảo Vy', 'Đức Huy', 'Gia Bảo'];
+    const i = Math.floor(Math.random() * names.length);
+    return { userId: 'sim_' + (i + 1), uniqueId: 'viewer_' + (i + 1), nickname: names[i], avatar: `/offline-avatar/${String((i % 12) + 1).padStart(2, '0')}.jpg` };
+  }
+  const sendEvent = (ev) => fetch('/api/dispatch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'offline-event', event: ev }) });
+  document.querySelectorAll('[data-gift]').forEach((b) => b.addEventListener('click', () => {
+    sendEvent({ ...simUser(), type: 'gift', giftName: b.dataset.gift, repeatCount: 1, diamondCount: Number(b.dataset.coins) || 1, repeatEnd: true });
+    toast(`Test quà: ${b.dataset.gift}`);
+  }));
+  document.getElementById('btn-sim-chat').addEventListener('click', () => { const i = document.getElementById('sim-chat'); sendEvent({ ...simUser(), type: 'chat', comment: i.value.trim() || '1' }); i.value = ''; });
+  document.getElementById('btn-sim-like').addEventListener('click', () => sendEvent({ ...simUser(), type: 'like', likeCount: 15 }));
+  document.getElementById('btn-sim-follow').addEventListener('click', () => sendEvent({ ...simUser(), type: 'follow' }));
+  document.getElementById('btn-sim-share').addEventListener('click', () => sendEvent({ ...simUser(), type: 'share' }));
+
+  document.getElementById('btn-conn').addEventListener('click', () => fetch('/api/live/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wsUrl: document.getElementById('ws-url').value.trim() }) }));
+  document.getElementById('btn-disc').addEventListener('click', () => fetch('/api/live/disconnect', { method: 'POST' }));
+
+  function updateLiveUi(st) {
+    const pill = document.getElementById('live-pill');
+    pill.textContent = st.connected ? 'Đang nhận LIVE' : st.connecting ? 'Đang kết nối...' : 'Chưa kết nối LIVE';
+    pill.className = 'pill ' + (st.connected ? 'on' : 'off');
+    document.getElementById('live-err').textContent = st.error || '';
+    if (st.stats) {
+      for (const k of ['gift','diamonds','chat','like','follow','share']) {
+        const el = document.getElementById('st-' + k);
+        if (el) el.textContent = st.stats[k] || 0;
+      }
+    }
+  }
+  updateLiveUi(state.liveStatus || {});
+  (function connectWs() {
+    const ws = new WebSocket(`ws://${location.host}/ws?role=panel`);
+    ws.onmessage = (e) => { try { const m = JSON.parse(e.data); if (m.type === 'live-status') updateLiveUi(m.status); if (m.type === 'offline-event' && m.stats) updateLiveUi({ stats: m.stats, connected: document.getElementById('live-pill').classList.contains('on') }); } catch {} };
+    ws.onclose = () => setTimeout(connectWs, 2000);
+  })();
+})();
+</script>
+</body>
+</html>
