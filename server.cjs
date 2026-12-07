@@ -510,6 +510,18 @@ function startListening(portToTry, attemptsLeft) {
 }
 
 startListening(BASE_PORT, 15);
-for (const sig of ['SIGTERM', 'SIGINT']) {
-  process.on(sig, () => { disconnectBridge(); server.close(() => process.exit(0)); });
+
+// Tắt gọn: server.close() chờ mọi kết nối đóng, mà panel/game/OBS giữ WebSocket mở mãi → phải tự ngắt,
+// nếu không Ctrl+C chỉ đóng cổng còn tiến trình node treo tới khi đóng hết tab.
+let shuttingDown = false;
+function shutdown() {
+  if (shuttingDown) process.exit(0); // Ctrl+C lần hai: thoát ngay
+  shuttingDown = true;
+  disconnectBridge();
+  for (const c of wsClients) { try { c.ws.terminate(); } catch {} }
+  wsClients.clear();
+  server.close(() => process.exit(0));
+  if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+  setTimeout(() => process.exit(0), 1500).unref();
 }
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, shutdown);
