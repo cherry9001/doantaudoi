@@ -141,7 +141,8 @@
     stageMuted = Boolean(muted);
     if (typeof window.__studioAudio === 'function') {
       try {
-        window.__studioAudio({ muted: stageMuted, gameMuted: stageMuted, gameVolume: stageMuted ? 0 : 1 });
+        // core/audio.js chỉ đọc các khóa sfx/music/user/voice/master → tắt tiếng bằng âm lượng chung (master).
+        window.__studioAudio({ master: stageMuted ? 0 : 1 });
       } catch {}
     }
     try {
